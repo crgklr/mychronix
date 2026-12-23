@@ -22,6 +22,12 @@ BASE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/ge
 COUNTRIES = "ne_10m_admin_0_countries.geojson"
 STATES = "ne_10m_admin_1_states_provinces.geojson"
 TOLERANCE_DEG = 0.002  # about 200 m
+# Areas whose photos leave out their far-off islands (the service sends blank
+# white tiles there): only outlines inside west, south, east, north are kept.
+WITHIN = {
+    "NL": (3.0, 50.0, 8.0, 54.0),  # not the Caribbean
+    "PT": (-10.0, 36.0, -6.0, 43.0),  # not Madeira or the Azores
+}
 OUT = Path(__file__).resolve().parent.parent / "crates/mychronix/assets/imagery-areas.json"
 
 
@@ -68,6 +74,12 @@ def rings(geometry):
             yield [[x, y] for x, y in ring]
 
 
+def covered(area, ring):
+    """Whether the area's photos cover this outline (see WITHIN)."""
+    west, south, east, north = WITHIN.get(area, (-180.0, -90.0, 180.0, 90.0))
+    return all(west <= x <= east and south <= y <= north for x, y in ring)
+
+
 def main(args):
     # NAME=A+B joins A and B as NAME; a plain code is its own area.
     parts = {}
@@ -96,7 +108,7 @@ def main(args):
         sys.exit(f"not in Natural Earth: {' '.join(missing)}")
     areas = {}
     for code, rs in found.items():
-        areas.setdefault(parts[code], []).extend(rs)
+        areas.setdefault(parts[code], []).extend(r for r in rs if covered(parts[code], r))
     found = areas
     OUT.write_text(json.dumps({c: found[c] for c in sorted(found)}, separators=(",", ":")) + "\n")
     points = sum(len(r) for rs in found.values() for r in rs)

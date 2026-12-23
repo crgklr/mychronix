@@ -293,7 +293,7 @@ fn about_section(ui: &mut Ui) {
             ui,
             "Where a national mapping agency shares its photos, the satellite map uses them:",
         );
-        for s in crate::imagery::SOURCES.iter().filter(|s| s.usable()) {
+        for s in crate::imagery::SOURCES {
             text(ui, &format!("{}: {} · {}", s.place, s.credit, s.license));
         }
 
