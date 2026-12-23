@@ -63,9 +63,13 @@ fn options() -> walkers::HttpOptions {
 }
 
 /// Zooms whose satellite tiles are fetched beside closer ones: where there's
-/// no closer imagery, the map shows these enlarged (zoom 17 is about a meter
-/// a pixel, and nearly everywhere has it).
-const SATELLITE_FALLBACKS: [u8; 2] = [17, 15];
+/// no closer imagery, the map shows the closest of these enlarged. Every zoom
+/// from Esri's closest down to 17 (about a meter a pixel, and nearly
+/// everywhere has it), as how close it goes differs from track to track.
+const SATELLITE_FALLBACKS: [u8; 5] = [ESRI_MAX_ZOOM, 19, 18, 17, 15];
+
+/// The closest zoom Esri has anywhere we've looked; many places stop at 18.
+const ESRI_MAX_ZOOM: u8 = 20;
 
 /// How long a national tile may take before Esri's is shown instead: the
 /// agency's service may be down.
@@ -199,6 +203,10 @@ impl walkers::sources::TileSource for EsriImagery {
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{}/{}/{}?blankTile=false",
             id.zoom, id.y, id.x
         )
+    }
+
+    fn max_zoom(&self) -> u8 {
+        ESRI_MAX_ZOOM
     }
 
     fn attribution(&self) -> walkers::sources::Attribution {
